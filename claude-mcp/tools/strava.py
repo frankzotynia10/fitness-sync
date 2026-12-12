@@ -48,7 +48,7 @@ def register(mcp):
                    average_speed, average_heartrate, max_heartrate,
                    average_watts, weighted_average_watts, max_watts, kilojoules
             from strava_activities
-            where sport_type = 'Ride'
+            where sport_type in ('Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide')
             order by activity_date desc limit %s
         """, (clamp_limit(limit, 1, 100),))
 
@@ -58,7 +58,10 @@ def register(mcp):
         if not relation_exists("strava_power_curve_simple"):
             return [{"message": "strava_power_curve_simple view does not exist yet."}]
         return run_query(
-            "select * from strava_power_curve_simple order by activity_date desc limit %s",
+            "select * from strava_power_curve_simple "
+            "where strava_activity_id in (select strava_activity_id from strava_activities "
+            "where sport_type in ('Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide')) "
+            "order by activity_date desc limit %s",
             (clamp_limit(limit, 1, 100),)
         )
 
@@ -78,7 +81,7 @@ def register(mcp):
         if not relation_exists("activity_best_efforts"):
             return [{"message": "activity_best_efforts table does not exist yet."}]
         return run_query(
-            "select * from activity_best_efforts where strava_activity_id = %s order by window_sec",
+            "select * from activity_best_efforts where activity_id = %s order by window_sec",
             (activity_id,)
         )
 
@@ -94,9 +97,9 @@ def register(mcp):
                    sa.average_watts, sa.weighted_average_watts, sa.max_watts, sa.kilojoules,
                    abe.window_sec, abe.best_avg_power_w, abe.source, abe.computed_at
             from activity_best_efforts abe
-            join strava_activities sa using (strava_activity_id)
+            join strava_activities sa on sa.strava_activity_id = abe.activity_id
             where abe.window_sec = %s
-              and sa.sport_type = 'Ride'
+              and sa.sport_type in ('Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide')
             order by sa.activity_date desc
             limit %s
         """, (window_sec, clamp_limit(limit, 1, 100)))
