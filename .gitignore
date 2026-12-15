@@ -32,3 +32,7 @@ experiments/garmin-personal-api/out/
 experiments/garmin-personal-api/cmp/
 
 *.code-workspace
+
+# Private infrastructure notes for Claude Code (local only)
+CLAUDE.md
+CLAUDE.local.md
